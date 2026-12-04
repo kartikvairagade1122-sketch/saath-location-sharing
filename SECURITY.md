@@ -27,7 +27,7 @@ Cloud Functions for Firebase require the paid Blaze billing plan. Rather than tr
    - Requesters can permanently delete `locations/{requestId}` and `locationRequests/{requestId}` from the dashboard.
 
 ## 3. Transport & Header Hardening (`firebase.json`)
-- `Referrer-Policy: no-referrer` prevents `?r=...&t=...` URL tokens from leaking in `Referer` headers to external CDN or OpenStreetMap tile servers.
+- `Referrer-Policy: origin` sends only the origin (`https://<domain>/`) without path or `?r=...&t=...` query parameters, keeping invite tokens private while satisfying OpenStreetMap's tile usage Referer policy.
 - `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` mitigate MIME sniffing and clickjacking.
 - Deployed exclusively over Firebase Hosting HTTPS (required by browsers for the Geolocation API).
 

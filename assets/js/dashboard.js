@@ -202,6 +202,10 @@ function selectRequest(requestId, cachedShareUrl = null) {
   saathMap.clearLocations();
 
   els.shareLinkCard.classList.remove("d-none");
+  const shareCardTitle = document.getElementById("shareCardTitle");
+  if (shareCardTitle) {
+    shareCardTitle.textContent = `Share This Link (#${requestId.slice(0, 6)})`;
+  }
   els.openTrackingPageBtn.href = buildTrackingUrl(requestId);
 
   const storedUrl =
@@ -262,10 +266,11 @@ function renderRecentRequests(docs) {
 
     item.innerHTML = `
       <button type="button" class="btn btn-link text-start text-decoration-none p-0 flex-grow-1 select-req-btn">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-2">
           <span class="status-pill ${display.pillClass}" style="font-size:0.75rem; padding:0.2rem 0.6rem;">
             ${escapeHtml(display.label)}
           </span>
+          <span class="badge text-bg-light border text-secondary font-monospace">#${escapeHtml(data.requestId.slice(0, 6))}</span>
           <span class="small text-secondary">${
             data.sharingMode === "live" ? "Live" : "One-Time"
           } &bull; ${escapeHtml(createdText)}</span>
