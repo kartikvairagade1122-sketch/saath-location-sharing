@@ -1,0 +1,29 @@
+# Dependencies & caches
+node_modules/
+npm-debug.log*
+.pnp.*
+
+# Firebase local artifacts & caches
+.firebase/
+firebase-debug.log
+firestore-debug.log
+auth-debug.log
+ui-debug.log
+emulator-data/
+
+# Local environment / config overrides (never commit private keys)
+.env
+.env.local
+.env.*.local
+assets/js/firebase-config.local.js
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test screenshots & temporary outputs
+tests/screenshots/
+playwright-report/
+test-results/

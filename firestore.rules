@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isValidRequestId(id) {
+      return id is string
+        && id.size() >= 16
+        && id.size() <= 64
+        && id.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    function isValidSha256Hex(hash) {
+      return hash is string
+        && hash.size() == 64
+        && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function validMode(mode) {
+      return mode in ['one_time', 'live'];
+    }
+
+    function validDuration(mins) {
+      return mins in [15, 30, 60];
+    }
+
+    function isNotExpired(data) {
+      return data.expiresAt is timestamp && request.time < data.expiresAt;
+    }
+
+    function isRequester(data) {
+      return isSignedIn() && data.requesterUid == request.auth.uid;
+    }
+
+    function isRecipient(data) {
+      return isSignedIn() && data.recipientUid == request.auth.uid;
+    }
+
+    match /locationRequests/{requestId} {
+      // Requesters can query only their own requests; no global listing allowed.
+      allow list: if isSignedIn() && resource.data.requesterUid == request.auth.uid;
+
+      // Only the requester or the already-claimed recipient can read a session.
+      allow get: if isRequester(resource.data) || isRecipient(resource.data);
+
+      // Authenticated users can create a new waiting request for themselves.
+      allow create: if isSignedIn()
+        && isValidRequestId(requestId)
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'requesterUid', 'recipientUid', 'inviteTokenHash',
+          'status', 'sharingMode', 'durationMinutes',
+          'createdAt', 'expiresAt', 'lastUpdatedAt'
+        ])
+        && request.resource.data.requestId == requestId
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.recipientUid == null
+        && isValidSha256Hex(request.resource.data.inviteTokenHash)
+        && request.resource.data.status == 'waiting'
+        && validMode(request.resource.data.sharingMode)
+        && validDuration(request.resource.data.durationMinutes)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(65, 'm')
+        && request.resource.data.lastUpdatedAt is timestamp;
+
+      // Three strict update paths:
+      // 1) First-time recipient claim with valid invite token (SHA-256 verified)
+      // 2) Claimed recipient updating active status (live / completed / stopped)
+      // 3) Requester stopping the session
+      allow update: if resource != null && ((
+        // Path 1: Recipient claims a waiting, non-expired request
+        isSignedIn()
+        && resource.data.recipientUid == null
+        && resource.data.status == 'waiting'
+        && isNotExpired(resource.data)
+        && request.resource.data.recipientUid == request.auth.uid
+        && 'claimedToken' in request.resource.data
+        && request.resource.data.claimedToken is string
+        && request.resource.data.claimedToken.size() >= 16
+        && hashing.sha256(request.resource.data.claimedToken.toUtf8()).toHexString().lower() == resource.data.inviteTokenHash
+        && request.resource.data.status in ['accepted', 'live']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'recipientUid', 'claimedToken', 'status', 'lastUpdatedAt'
+        ])
+        && request.resource.data.lastUpdatedAt is timestamp
+      ) || (
+        // Path 2: Claimed recipient updates sharing state
+        isRecipient(resource.data)
+        && resource.data.status in ['accepted', 'live']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'lastUpdatedAt'
+        ])
+        && request.resource.data.lastUpdatedAt is timestamp
+        && (
+          (request.resource.data.status in ['live', 'completed'] && isNotExpired(resource.data))
+          || request.resource.data.status == 'stopped'
+        )
+      ) || (
+        // Path 3: Requester stops sharing
+        isRequester(resource.data)
+        && request.resource.data.status == 'stopped'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'lastUpdatedAt'
+        ])
+        && request.resource.data.lastUpdatedAt is timestamp
+      ));
+
+      // Only the requester can delete their own request document.
+      allow delete: if isRequester(resource.data);
+    }
+
+    match /locations/{requestId} {
+      function parentExists() {
+        return exists(/databases/$(database)/documents/locationRequests/$(requestId));
+      }
+
+      function parentData() {
+        return get(/databases/$(database)/documents/locationRequests/$(requestId)).data;
+      }
+
+      function validLocationData(data) {
+        return data.keys().hasOnly([
+          'requestId', 'latitude', 'longitude', 'accuracy', 'updatedAt'
+        ])
+        && data.requestId == requestId
+        && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000
+        && data.updatedAt is timestamp;
+      }
+
+      // Never allow listing locations globally.
+      allow list: if false;
+
+      // Only the session's requester or claimed recipient can read coordinates.
+      allow get: if isSignedIn()
+        && parentExists()
+        && (
+          parentData().requesterUid == request.auth.uid
+          || parentData().recipientUid == request.auth.uid
+        );
+
+      // Only the claimed recipient can write coordinates while session is active & not expired.
+      allow create, update: if isSignedIn()
+        && parentExists()
+        && parentData().recipientUid == request.auth.uid
+        && parentData().status in ['accepted', 'live']
+        && request.time < parentData().expiresAt
+        && validLocationData(request.resource.data);
+
+      // Only the requester can purge the stored coordinates.
+      allow delete: if isSignedIn()
+        && parentExists()
+        && parentData().requesterUid == request.auth.uid;
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
