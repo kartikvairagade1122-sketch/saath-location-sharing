@@ -1,0 +1,68 @@
+/* ==========================================================================
+   SAATH — Responsive Breakpoints (320px Small Android -> Desktop)
+   ========================================================================== */
+
+@media (max-width: 767.98px) {
+  .hero-section {
+    padding: 2.5rem 0 2.5rem;
+  }
+
+  .saath-map {
+    height: 340px;
+  }
+
+  .saath-map-fullscreen {
+    height: 55vh;
+    min-height: 320px;
+  }
+
+  .map-overlay-controls {
+    top: 10px;
+    right: 10px;
+  }
+
+  .map-control-btn {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .elderly-shell {
+    padding: 1rem 0.9rem 2rem;
+  }
+
+  .elderly-topbar {
+    flex-wrap: wrap;
+    margin-bottom: 1.1rem;
+  }
+
+  .btn-share-giant {
+    min-height: 82px;
+    font-size: 1.28rem;
+  }
+
+  .btn-voice-assist {
+    min-height: 56px;
+    font-size: 1.05rem;
+  }
+
+  .lang-toggle-btn {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .live-dot {
+    animation: none;
+  }
+
+  * {
+    transition: none !important;
+  }
+}
