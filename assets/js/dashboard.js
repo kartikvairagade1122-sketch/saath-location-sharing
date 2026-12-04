@@ -212,9 +212,16 @@ function selectRequest(requestId, cachedShareUrl = null) {
     cachedShareUrl || window.sessionStorage.getItem(`saath_link_${requestId}`);
   if (storedUrl) {
     updateShareCardLinks(storedUrl);
+    els.copyLinkBtn.disabled = false;
+    els.whatsappShareBtn.classList.remove("disabled");
+    els.whatsappShareBtn.removeAttribute("aria-disabled");
   } else {
-    els.generatedLinkInput.value = "(Share link available only in session that created it)";
+    els.generatedLinkInput.value = "(Share link is only held in the tab that created it)";
     els.whatsappShareBtn.href = "#";
+    els.whatsappShareBtn.classList.add("disabled");
+    els.whatsappShareBtn.setAttribute("aria-disabled", "true");
+    els.copyLinkBtn.disabled = true;
+    els.nativeShareBtn.classList.add("d-none");
   }
 
   if (unsubscribeSelectedSession) {
