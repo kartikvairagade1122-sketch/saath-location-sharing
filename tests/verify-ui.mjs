@@ -42,7 +42,7 @@ const browser = await chromium.launch({
 const pages = [
   { name: "landing", path: "/index.html" },
   { name: "dashboard", path: "/dashboard.html" },
-  { name: "share", path: "/share.html?r=test123&t=tok123" },
+  { name: "share", path: "/share.html?r=test_request_id_123456&t=test_invite_token_123456" },
   { name: "tracking", path: "/tracking.html?r=test123" },
   { name: "expired", path: "/expired.html?reason=expired" }
 ];
