@@ -11,12 +11,12 @@
  */
 
 export const firebaseConfig = {
-  apiKey: "REPLACE_WITH_YOUR_FIREBASE_API_KEY",
-  authDomain: "REPLACE_WITH_YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "REPLACE_WITH_YOUR_PROJECT_ID",
-  storageBucket: "REPLACE_WITH_YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "REPLACE_WITH_YOUR_SENDER_ID",
-  appId: "REPLACE_WITH_YOUR_APP_ID"
+  apiKey: "AIzaSyDQu7vZRfToP9eiVP99pV3pRFRaKMh9_kw",
+  authDomain: "saath-location-sharing.firebaseapp.com",
+  projectId: "saath-location-sharing",
+  storageBucket: "saath-location-sharing.firebasestorage.app",
+  messagingSenderId: "262838748535",
+  appId: "1:262838748535:web:a02321e6656447050b8d72"
 };
 
 /**
